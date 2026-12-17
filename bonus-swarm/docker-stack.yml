@@ -1,0 +1,39 @@
+# Bonus : déploiement de monapp (version 3.0 : Flask + Redis) avec Docker Swarm
+# docker swarm init
+# docker stack deploy -c docker-stack.yml monapp
+services:
+  web:
+    image: tayssirafli/monapp:3.0
+    ports:
+      - "8080:5000"
+    environment:
+      - REDIS_HOST=redis
+    networks:
+      - backnet
+    deploy:
+      replicas: 3
+      update_config:
+        parallelism: 1
+        delay: 5s
+      restart_policy:
+        condition: on-failure
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    networks:
+      - backnet
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+volumes:
+  redis-data:
+
+networks:
+  backnet:
+    driver: overlay
